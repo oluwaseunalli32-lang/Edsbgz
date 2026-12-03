@@ -1,4 +1,3 @@
-
 import os
 import logging
 from datetime import datetime, timezone
@@ -18,15 +17,29 @@ from telegram.ext import (
     filters,
 )
 
+# -----------------------------
+# LOGGING
+# -----------------------------
+
 logging.basicConfig(
     format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
     level=logging.INFO
 )
 
-TOKEN = os.environ["BOT_TOKEN"]
-RENDER_URL = os.environ["RENDER_EXTERNAL_URL"].rstrip("/")
-WEBHOOK_PATH = os.environ["WEBHOOK_PATH"]
-WEBHOOK_TOKEN = os.environ["WEBHOOK_TOKEN"]
+logger = logging.getLogger(__name__)
+
+# -----------------------------
+# BOT CONFIGURATION
+# -----------------------------
+
+TOKEN = os.environ.get("BOT_TOKEN")
+
+if not TOKEN:
+    raise RuntimeError("BOT_TOKEN environment variable is missing.")
+
+# -----------------------------
+# MAIN MENU
+# -----------------------------
 
 MENU = ReplyKeyboardMarkup(
     [
@@ -36,15 +49,19 @@ MENU = ReplyKeyboardMarkup(
     resize_keyboard=True
 )
 
+# -----------------------------
+# EDUCATIONAL LESSONS
+# -----------------------------
+
 LESSONS = [
     (
-        "📘 Lesson 1: What is learning?\n\n"
+        "📘 LESSON 1: WHAT IS LEARNING?\n\n"
         "Learning is the process of gaining knowledge, "
         "skills and understanding through study and experience.\n\n"
         "Consistent learning helps improve knowledge over time."
     ),
     (
-        "📘 Lesson 2: Effective study habits\n\n"
+        "📘 LESSON 2: EFFECTIVE STUDY HABITS\n\n"
         "1. Set clear learning goals.\n"
         "2. Study in short focused sessions.\n"
         "3. Review what you learn.\n"
@@ -52,49 +69,154 @@ LESSONS = [
         "Consistency is an important part of learning."
     ),
     (
-        "📘 Lesson 3: Critical thinking\n\n"
+        "📘 LESSON 3: CRITICAL THINKING\n\n"
         "Critical thinking means examining information "
         "carefully before accepting a conclusion.\n\n"
         "Ask questions, compare information and look "
         "for reliable evidence."
     ),
+    (
+        "📘 LESSON 4: BASIC FINANCIAL KNOWLEDGE\n\n"
+        "Financial knowledge helps people understand "
+        "how money is earned, saved and managed.\n\n"
+        "Important concepts include budgeting, saving "
+        "and responsible spending."
+    ),
+    (
+        "📘 LESSON 5: TECHNOLOGY\n\n"
+        "Technology involves tools and systems created "
+        "to solve problems and make tasks easier.\n\n"
+        "Learning basic digital skills can help you "
+        "understand the modern world."
+    ),
 ]
+
+# -----------------------------
+# EDUCATIONAL TOPICS
+# -----------------------------
 
 TOPICS = {
-    "Technology": "Technology explores tools, systems and innovations that help solve problems.",
-    "Science": "Science studies the natural world through observation, experiments and evidence.",
-    "Business": "Business education covers entrepreneurship, management and basic financial concepts.",
-    "General Knowledge": "General knowledge helps you understand people, places, history and the world around you."
+    "Technology": (
+        "Technology explores tools, systems and innovations "
+        "that help solve everyday problems."
+    ),
+
+    "Science": (
+        "Science studies the natural world through "
+        "observation, experiments and evidence."
+    ),
+
+    "Business": (
+        "Business education covers entrepreneurship, "
+        "management and basic financial concepts."
+    ),
+
+    "General Knowledge": (
+        "General knowledge helps you understand people, "
+        "places, history and the world around you."
+    ),
 }
 
-QUIZ_QUESTION = (
-    "🧠 QUICK QUIZ\n\n"
-    "Which of these is an example of critical thinking?"
-)
+# -----------------------------
+# QUIZ DATA
+# -----------------------------
 
-QUIZ_OPTIONS = [
-    "Accepting every claim",
-    "Examining evidence before deciding",
-    "Ignoring different opinions",
-    "Guessing without checking"
+QUIZZES = [
+    {
+        "question": "Which activity is an example of critical thinking?",
+        "options": [
+            "Accepting every claim",
+            "Examining evidence before deciding",
+            "Ignoring different opinions",
+            "Guessing without checking",
+        ],
+        "answer": 1,
+        "explanation": (
+            "Critical thinking involves examining information "
+            "and evidence before reaching a conclusion."
+        ),
+    },
+    {
+        "question": "What is a budget used for?",
+        "options": [
+            "Planning income and expenses",
+            "Increasing unnecessary spending",
+            "Avoiding financial planning",
+            "Ignoring savings",
+        ],
+        "answer": 0,
+        "explanation": (
+            "A budget helps people plan how to use their money."
+        ),
+    },
+    {
+        "question": "What does science use to test ideas?",
+        "options": [
+            "Rumours",
+            "Guesswork only",
+            "Experiments and observations",
+            "Opinions only",
+        ],
+        "answer": 2,
+        "explanation": (
+            "Science uses observations and experiments "
+            "to investigate questions."
+        ),
+    },
 ]
 
-CORRECT_ANSWER = 1
+# -----------------------------
+# START COMMAND
+# -----------------------------
 
-
-async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    text = (
+async def start(
+    update: Update,
+    context: ContextTypes.DEFAULT_TYPE
+):
+    welcome = (
         "👋 Welcome to LearnPoint!\n\n"
         "Explore educational resources, discover new topics "
         "and improve your knowledge through simple lessons.\n\n"
         "Choose an option below to get started."
     )
-    await update.message.reply_text(text, reply_markup=MENU)
+
+    await update.message.reply_text(
+        welcome,
+        reply_markup=MENU
+    )
 
 
-async def daily_lessons(update: Update, context: ContextTypes.DEFAULT_TYPE):
+# -----------------------------
+# HELP COMMAND
+# -----------------------------
+
+async def help_command(
+    update: Update,
+    context: ContextTypes.DEFAULT_TYPE
+):
+    await update.message.reply_text(
+        "📌 LEARNPOINT HELP\n\n"
+        "/start - Open the main menu\n"
+        "/help - View available commands\n\n"
+        "Use the menu buttons to explore lessons, "
+        "educational topics and quizzes.",
+        reply_markup=MENU
+    )
+
+
+# -----------------------------
+# DAILY LESSONS
+# -----------------------------
+
+async def daily_lessons(
+    update: Update,
+    context: ContextTypes.DEFAULT_TYPE
+):
     day = datetime.now(timezone.utc).timetuple().tm_yday
-    lesson = LESSONS[(day - 1) % len(LESSONS)]
+
+    lesson_index = (day - 1) % len(LESSONS)
+
+    lesson = LESSONS[lesson_index]
 
     await update.message.reply_text(
         lesson,
@@ -102,9 +224,21 @@ async def daily_lessons(update: Update, context: ContextTypes.DEFAULT_TYPE):
     )
 
 
-async def learn_topics(update: Update, context: ContextTypes.DEFAULT_TYPE):
+# -----------------------------
+# LEARN TOPICS
+# -----------------------------
+
+async def learn_topics(
+    update: Update,
+    context: ContextTypes.DEFAULT_TYPE
+):
     keyboard = [
-        [InlineKeyboardButton(name, callback_data=f"topic:{name}")]
+        [
+            InlineKeyboardButton(
+                name,
+                callback_data=f"topic:{name}"
+            )
+        ]
         for name in TOPICS
     ]
 
@@ -114,54 +248,94 @@ async def learn_topics(update: Update, context: ContextTypes.DEFAULT_TYPE):
     )
 
 
-async def topic_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
+async def topic_callback(
+    update: Update,
+    context: ContextTypes.DEFAULT_TYPE
+):
     query = update.callback_query
+
     await query.answer()
 
     topic = query.data.split(":", 1)[1]
+
     description = TOPICS.get(topic)
 
-    if description:
+    if not description:
         await query.edit_message_text(
-            f"📚 {topic}\n\n{description}"
+            "Topic not found. Please try again."
         )
+        return
+
+    await query.edit_message_text(
+        f"📚 {topic}\n\n{description}"
+    )
 
 
-async def quick_quiz(update: Update, context: ContextTypes.DEFAULT_TYPE):
+# -----------------------------
+# QUICK QUIZ
+# -----------------------------
+
+async def quick_quiz(
+    update: Update,
+    context: ContextTypes.DEFAULT_TYPE
+):
     keyboard = [
-        [InlineKeyboardButton(option, callback_data=f"quiz:{i}")]
-        for i, option in enumerate(QUIZ_OPTIONS)
+        [
+            InlineKeyboardButton(
+                option,
+                callback_data=f"quiz:{i}"
+            )
+        ]
+        for i, option in enumerate(QUIZZES[0]["options"])
     ]
 
     await update.message.reply_text(
-        QUIZ_QUESTION,
+        f"🧠 QUICK QUIZ\n\n{QUIZZES[0]['question']}",
         reply_markup=InlineKeyboardMarkup(keyboard)
     )
 
 
-async def quiz_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
+async def quiz_callback(
+    update: Update,
+    context: ContextTypes.DEFAULT_TYPE
+):
     query = update.callback_query
+
     await query.answer()
 
-    answer = int(query.data.split(":")[1])
+    try:
+        answer = int(query.data.split(":", 1)[1])
+    except (ValueError, IndexError):
+        await query.edit_message_text("Invalid answer. Please try again.")
+        return
 
-    if answer == CORRECT_ANSWER:
-        result = "✅ Correct! Examining evidence before deciding is critical thinking."
+    quiz = QUIZZES[0]
+
+    if answer == quiz["answer"]:
+        result = "✅ Correct answer!"
     else:
         result = (
-            "❌ Not quite!\n\n"
-            "The correct answer is: "
-            "Examining evidence before deciding."
+            f"❌ Incorrect answer.\n"
+            f"Correct answer: {quiz['options'][quiz['answer']]}"
         )
 
     await query.edit_message_text(
-        result + "\n\nKeep learning with LearnPoint!"
+        f"{result}\n\n"
+        f"📖 Explanation:\n{quiz['explanation']}\n\n"
+        "Keep learning with LearnPoint!"
     )
 
 
-async def about(update: Update, context: ContextTypes.DEFAULT_TYPE):
+# -----------------------------
+# ABOUT SECTION
+# -----------------------------
+
+async def about(
+    update: Update,
+    context: ContextTypes.DEFAULT_TYPE
+):
     await update.message.reply_text(
-        "ℹ️ About LearnPoint\n\n"
+        "ℹ️ ABOUT LEARNPOINT\n\n"
         "LearnPoint provides simple educational lessons, "
         "general knowledge and interactive quizzes.\n\n"
         "Our goal is to make learning accessible and enjoyable.",
@@ -169,7 +343,14 @@ async def about(update: Update, context: ContextTypes.DEFAULT_TYPE):
     )
 
 
-async def menu_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
+# -----------------------------
+# MENU HANDLER
+# -----------------------------
+
+async def menu_handler(
+    update: Update,
+    context: ContextTypes.DEFAULT_TYPE
+):
     text = update.message.text
 
     if text == "📚 Daily Lessons":
@@ -186,30 +367,67 @@ async def menu_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     else:
         await update.message.reply_text(
-            "Please choose an option from the menu.",
+            "Please select an option from the menu.",
             reply_markup=MENU
         )
 
 
+# -----------------------------
+# ERROR HANDLER
+# -----------------------------
+
+async def error_handler(
+    update: object,
+    context: ContextTypes.DEFAULT_TYPE
+):
+    logger.error(
+        "An error occurred while processing an update.",
+        exc_info=context.error
+    )
+
+
+# -----------------------------
+# START BOT
+# -----------------------------
+
 def main():
+
     app = Application.builder().token(TOKEN).build()
 
     app.add_handler(CommandHandler("start", start))
-    app.add_handler(CallbackQueryHandler(topic_callback, pattern=r"^topic:"))
-    app.add_handler(CallbackQueryHandler(quiz_callback, pattern=r"^quiz:"))
+    app.add_handler(CommandHandler("help", help_command))
+
     app.add_handler(
-        MessageHandler(filters.TEXT & ~filters.COMMAND, menu_handler)
+        CallbackQueryHandler(
+            topic_callback,
+            pattern=r"^topic:"
+        )
     )
 
-    app.run_webhook(
-        listen="0.0.0.0",
-        port=int(os.environ.get("PORT", 10000)),
-        url_path=WEBHOOK_PATH,
-        webhook_url=f"{RENDER_URL}/{WEBHOOK_PATH}",
-        secret_token=WEBHOOK_TOKEN,
-        allowed_updates=Update.ALL_TYPES,
+    app.add_handler(
+        CallbackQueryHandler(
+            quiz_callback,
+            pattern=r"^quiz:"
+        )
+    )
+
+    app.add_handler(
+        MessageHandler(
+            filters.TEXT & ~filters.COMMAND,
+            menu_handler
+        )
+    )
+
+    app.add_error_handler(error_handler)
+
+    logger.info("LearnPointBot is starting...")
+
+    app.run_polling(
+        drop_pending_updates=True,
+        allowed_updates=Update.ALL_TYPES
     )
 
 
 if __name__ == "__main__":
     main()
+    
